@@ -143,5 +143,58 @@ persist();editor.hidden=true;render()
 }
 render();
 </script>
+
+<script>
+const weatherData = {};
+function weatherIcon(c){
+ if(c===0)return '☀️';
+ if(c<=2)return '🌤️';
+ if(c===3)return '☁️';
+ if(c<=48)return '🌫️';
+ if(c>=95)return '⛈️';
+ if((c>=71&&c<=77)||c===85||c===86)return '❄️';
+ return '☔';
+}
+function showWeather(){
+ document.querySelectorAll('.day').forEach(el=>{
+  el.querySelector('.weather')?.remove();
+  const n=Number(el.querySelector('b')?.textContent);
+  if(!n)return;
+  const w=weatherData[key(n)];
+  if(!w)return;
+  const div=document.createElement('div');
+  div.className='weather';
+  div.style.fontSize='10px';
+  div.style.textAlign='center';
+  div.innerHTML=weatherIcon(w.code)+'<br><span style="color:#d65b79">'+Math.round(w.max)+'°</span>/<span style="color:#5688c7">'+Math.round(w.min)+'°</span>';
+  el.querySelector('small').after(div);
+ });
+}
+const originalRender=render;
+render=function(){
+ originalRender();
+ showWeather();
+};
+async function loadWeather(){
+ try{
+ const res=await fetch('https://api.open-meteo.com/v1/forecast?latitude=35.18&longitude=136.91&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FTokyo&forecast_days=16');
+ if(!res.ok)throw Error();
+ const {daily:a}=await res.json();
+ a.time.forEach((date,i)=>{
+ weatherData[date]={
+ code:a.weather_code[i],
+ max:a.temperature_2m_max[i],
+ min:a.temperature_2m_min[i]
+ };
+ });
+ showWeather();
+ document.querySelector('#fortune + small').textContent='名古屋の天気：Open-Meteo';
+ }catch(e){
+ document.querySelector('#fortune + small').textContent='天気を取得できませんでした';
+ }
+}
+loadWeather();
+setInterval(loadWeather,3600000);
+</script>
 </body>
 </html>
