@@ -331,5 +331,74 @@ showStamps=function(){
  };
  $('stamps').append(btn);
 };
-</script>/body>
+</script>
+<script>
+const stampKey='kiramekiManagedStamps';
+function uniqueStamps(list){
+ return list.filter((s,i,a)=>
+ a.findIndex(t=>t[0]===s[0]&&t[1]===s[1])===i);
+}
+let managed=uniqueStamps(stamps);
+try{
+ const saved=localStorage.getItem(stampKey);
+ if(saved)managed=uniqueStamps(JSON.parse(saved));
+}catch(e){}
+stamps.splice(0,stamps.length,...managed);
+
+function saveManaged(){
+ localStorage.setItem(stampKey,JSON.stringify(stamps));
+ showStamps();
+}
+
+const managedShow=showStamps;
+showStamps=function(){
+ managedShow();
+ const area=$('stamps');
+ const add=area.lastElementChild;
+ add.onclick=()=>{
+ const e=prompt('絵文字を入力','🎀');
+ if(!e?.trim())return;
+ const n=prompt('スタンプの名前');
+ if(!n?.trim())return;
+ if(stamps.some(s=>s[0]===e.trim()&&s[1]===n.trim())){
+ alert('すでに登録されています');
+ return;
+ }
+ stamps.push([e.trim(),n.trim()]);
+ saveManaged();
+ };
+ const edit=document.createElement('button');
+ edit.textContent='⚙️ スタンプ編集';
+ edit.style.cssText='grid-column:1/-1;background:#fff0f6;border:1px dashed #d782a7';
+ edit.onclick=()=>{
+ const list=stamps.map((s,i)=>
+ (i+1)+'：'+s.join(' ')).join('\n');
+ const v=prompt('編集する番号を入力\n'+list);
+ if(!v)return;
+ const i=Number(v)-1;
+ if(!Number.isInteger(i)||!stamps[i])return;
+ const s=stamps[i];
+ const action=prompt(s.join(' ')+'\n1：変更\n2：削除');
+ if(action==='2'){
+ if(confirm('削除しますか？')){
+ stamps.splice(i,1);
+ saveManaged();
+ }
+ }else if(action==='1'){
+ const e=prompt('絵文字',s[0]);
+ if(!e?.trim())return;
+ const n=prompt('名前',s[1]);
+ if(!n?.trim())return;
+ if(stamps.some((t,j)=>j!==i&&t[0]===e.trim()&&t[1]===n.trim())){
+ alert('すでに登録されています');
+ return;
+ }
+ stamps[i]=[e.trim(),n.trim()];
+ saveManaged();
+ }
+ };
+ area.append(edit);
+};
+saveManaged();
+</script></body>
 </html>
