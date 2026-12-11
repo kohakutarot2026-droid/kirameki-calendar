@@ -412,5 +412,39 @@ showStamps=function(){
  area.append(edit);
 };
 saveManaged();
-</script></body>
+const historyShowStamps=showStamps;
+showStamps=function(){
+ historyShowStamps();
+ const btn=document.createElement('button');
+ btn.type='button';
+ btn.textContent='📋 過去の予定からコピー';
+ btn.style.cssText='grid-column:1/-1;background:#fff0f6;border:1px dashed #d782a7';
+ btn.onclick=()=>{
+ const items=Object.keys(data).sort().reverse()
+ .flatMap(k=>Array.isArray(data[k])?data[k]:[]);
+ const seen=new Set();
+ const history=items.filter(e=>{
+ const k=JSON.stringify(e);
+ if(seen.has(k))return false;
+ seen.add(k);
+ return true;
+ }).slice(0,30);
+ if(!history.length)return alert('予定履歴がありません');
+ const list=history.map((e,i)=>
+ (i+1)+': '+e.stamp+' '+e.name+' '+(e.all?'終日':e.start)
+ ).join('\n');
+ const v=prompt('コピーする予定の番号を入力\n'+list);
+ if(!v)return;
+ const e=history[Number(v)-1];
+ if(!e)return;
+ stamp=e.stamp;
+ $('name').value=e.name;
+ $('start').value=e.start||'';
+ $('end').value=e.end||'';
+ $('all').checked=!!e.all;
+ $('color').value=e.color||'#f7c5d9';
+ showStamps();
+ };
+ $('stamps').append(btn);
+};</script></body>
 </html>
