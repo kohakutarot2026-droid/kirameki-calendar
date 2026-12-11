@@ -525,4 +525,33 @@ document.body.append(p);
  }
 })();
 </script>
+</html><style>
+.day{
+ height:130px;
+ min-height:130px;
+ overflow-y:auto;
+ overflow-x:hidden;
+}
+.event,.lucky{
+ white-space:nowrap;
+ overflow:hidden;
+ text-overflow:ellipsis;
+}
+</style>
+<script>
+const compactRender=render;
+render=function(){
+ compactRender();
+ document.querySelectorAll('.day').forEach(el=>{
+ const n=Number(el.querySelector('b')?.textContent);
+ if(!n)return;
+ const events=data[key(n)]||[];
+ el.querySelectorAll('.event').forEach((a,i)=>{
+ const e=events[i];
+ if(e)a.textContent=e.stamp+' '+e.name;
+ });
+ });
+};
+render();
+</script>
 </html>
