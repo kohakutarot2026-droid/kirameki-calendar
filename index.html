@@ -446,5 +446,55 @@ showStamps=function(){
  showStamps();
  };
  $('stamps').append(btn);
+};</const tapHistoryShow=showStamps;
+showStamps=function(){
+ tapHistoryShow();
+ const area=$('stamps');
+ const btn=Array.from(area.querySelectorAll('button')).find(b=>b.textContent.includes('過去の予定からコピー'));
+ if(!btn)return;
+ btn.onclick=()=>{
+ const overlay=document.createElement('div');
+ overlay.style.cssText='position:fixed;inset:0;background:#0005;z-index:9999;display:flex;align-items:center;justify-content:center';
+ const panel=document.createElement('div');
+ panel.style.cssText='background:#fff0f6;border-radius:20px;padding:18px;width:90%;max-width:420px';
+ const title=document.createElement('h3');
+ title.textContent='📋 予定履歴';
+ panel.append(title);
+ const list=document.createElement('div');
+ list.style.cssText='max-height:55vh;overflow-y:auto';
+ const seen=new Set();
+ Object.keys(data).sort().reverse().flatMap(k=>Array.isArray(data[k])?data[k]:[]).filter(e=>{
+ const k=JSON.stringify(e);
+ if(seen.has(k))return false;
+ seen.add(k);
+ return true;
+ }).slice(0,30).forEach(e=>{
+ const b=document.createElement('button');
+ b.type='button';
+ b.textContent=e.stamp+' '+e.name+' '+(e.all?'終日':e.start||'');
+ b.style.cssText='display:block;width:100%;text-align:left;margin-bottom:8px;background:white;padding:12px';
+ b.onclick=()=>{
+ stamp=e.stamp;
+ $('name').value=e.name;
+ $('start').value=e.start||'';
+ $('end').value=e.end||'';
+ $('all').checked=!!e.all;
+ $('color').value=e.color||'#f7c5d9';
+ overlay.remove();
+ showStamps();
+ };
+ list.append(b);
+ });
+ if(!list.children.length)list.textContent='予定履歴がありません';
+ panel.append(list);
+ const close=document.createElement('button');
+ close.type='button';
+ close.textContent='閉じる';
+ close.style.cssText='width:100%;margin-top:12px';
+ close.onclick=()=>overlay.remove();
+ panel.append(close);
+ overlay.append(panel);
+ document.body.append(overlay);
+ };
 };</script></body>
 </html>
