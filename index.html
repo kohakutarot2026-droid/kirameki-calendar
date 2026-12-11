@@ -240,5 +240,39 @@ render=function(){
 };
 render();
 </script>
-</body>
+<script>
+let holidayData={};
+
+function showHolidays(){
+ document.querySelectorAll('.day').forEach(el=>{
+ el.querySelectorAll('.holiday').forEach(a=>a.remove());
+ const b=el.querySelector('b');
+ if(!b)return;
+ const n=Number(b.textContent);
+ if(!n)return;
+ const key=y+'-'+String(m+1).padStart(2,'0')+'-'+String(n).padStart(2,'0');
+ if(!holidayData[key])return;
+ b.style.color='#e34b70';
+ const a=document.createElement('div');
+ a.className='holiday';
+ a.textContent=holidayData[key];
+ a.style.cssText='font-size:9px;color:#e34b70;font-weight:bold';
+ el.append(a);
+ });
+}
+
+const holidayRender=render;
+render=function(){
+ holidayRender();
+ showHolidays();
+};
+
+fetch('https://holidays-jp.github.io/api/v1/date.json')
+.then(r=>r.json())
+.then(data=>{
+ holidayData=data;
+ showHolidays();
+})
+.catch(()=>console.log('祝日取得失敗'));
+</script></body>
 </html>
