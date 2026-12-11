@@ -1,0 +1,147 @@
+ 
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>きらめきカレンダー</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:#fff0f6;color:#92506e;font-family:-apple-system,sans-serif}
+h2{text-align:center;color:#b76b8c}
+button,input,select{font:inherit;padding:9px;border:1px solid #edc9d9;border-radius:10px;background:white;color:#92506e}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+#calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.week{text-align:center;padding:5px}
+.day{background:white;min-height:95px;border-radius:5px;padding:3px;overflow:hidden}
+.selected{outline:2px solid #d782a7;outline-offset:-2px}
+.today{background:#ffe0ee}
+.event{background:#f7c5d9;border-radius:4px;font-size:10px;padding:3px;margin-top:3px;overflow-wrap:anywhere}
+.panel{background:white;border-radius:15px;padding:14px;margin-top:14px}
+#stamps{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.active{background:#f5c2da}
+.primary{background:#c66b96;color:white;width:100%;margin-top:12px}
+input{max-width:100%}
+small{color:#a58b56}
+.entry{padding:10px 0;border-bottom:1px solid #f4dce7}
+</style>
+</head>
+<body>
+<h2>✧ きらめき Calendar ✧</h2>
+<header>
+<button onclick="move(-1)">〈</button>
+<b id="month"></b>
+<button onclick="move(1)">〉</button>
+<button onclick="today()">今日</button>
+</header>
+<div id="calendar"></div>
+<div class="panel">
+<b id="selected"></b>
+<button onclick="openEditor()">＋予定</button>
+<div id="entries"></div>
+</div>
+<div class="panel" id="editor" hidden>
+<h3>🎀 予定登録</h3>
+<div id="stamps"></div>
+<p><input id="name" placeholder="予定名"></p>
+<label><input type="checkbox" id="all">終日</label>
+<p>開始 <input type="time" id="start" value="10:00"></p>
+<p>終了 <input type="time" id="end"></p>
+<small>終了時間は空欄でも大丈夫</small>
+<p>カラー <input type="color" id="color" value="#f7c5d9"></p>
+<button class="primary" onclick="save()">保存する</button>
+<button onclick="editor.hidden=true">キャンセル</button>
+</div>
+<div class="panel">
+<b>✨ 開運情報</b>
+<p id="fortune"></p>
+<small>天気・九星の連携は準備中</small>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const editor=$('editor');
+let now=new Date(),y=now.getFullYear(),m=now.getMonth(),d=now.getDate();
+let data={};
+try{data=JSON.parse(localStorage.getItem('kirameki')||'{}')}catch(e){}
+let stamp='💅',editing=-1;
+const stamps=[['💼','仕事'],['💅','ネイル'],['💉','注射'],['✂️','美容院'],['🏥','病院'],['🍰','スイーツ'],['🍴','ランチ'],['🛍️','買い物'],['🚗','お出かけ'],['💰','給料日'],['💳','引落し'],['🔮','占い'],['💎','美容'],['🎂','誕生日'],['🎀','その他']];
+const pad=n=>String(n).padStart(2,'0');
+const key=(n=d)=>`${y}-${pad(m+1)}-${pad(n)}`;
+function rokuyo(n){
+try{
+let p=new Intl.DateTimeFormat('en-u-ca-chinese',{month:'numeric',day:'numeric',timeZone:'Asia/Tokyo'}).formatToParts(new Date(y,m,n,12));
+let a=parseInt(p.find(x=>x.type==='month').value),b=parseInt(p.find(x=>x.type==='day').value);
+return ['大安','赤口','先勝','友引','先負','仏滅'][(a+b)%6]||'';
+}catch(e){return ''}
+}
+function render(){
+$('month').textContent=y+'年 '+(m+1)+'月';
+$('selected').textContent=(m+1)+'月'+d+'日';
+$('fortune').textContent='六曜：'+rokuyo(d);
+let cal=$('calendar');cal.replaceChildren();
+['日','月','火','水','木','金','土'].forEach((w,i)=>{
+let el=document.createElement('div');el.className='week';el.textContent=w;el.style.color=i===0?'#d84c7c':i===6?'#547cbb':'';cal.append(el)
+});
+let first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();
+for(let i=0;i<Math.ceil((first+last)/7)*7;i++){
+let n=i-first+1,el=document.createElement('div');
+el.className='day';
+if(n>=1&&n<=last){
+if(n===d)el.classList.add('selected');
+if(y===now.getFullYear()&&m===now.getMonth()&&n===now.getDate())el.classList.add('today');
+let title=document.createElement('b');title.textContent=n;title.style.color=i%7===0?'#d84c7c':i%7===6?'#547cbb':'';el.append(title);
+let r=document.createElement('small');r.style.display='block';r.textContent=rokuyo(n);el.append(r);
+for(let e of data[key(n)]||[]){
+let a=document.createElement('div');a.className='event';a.style.background=e.color;a.textContent=e.stamp+' '+(e.all?'':e.start+' ')+e.name;el.append(a)
+}
+el.onclick=()=>{d=n;editor.hidden=true;render()}
+}
+cal.append(el)
+}
+let entries=$('entries');entries.replaceChildren();
+let list=data[key()]||[];
+if(!list.length)entries.textContent='予定はありません';
+list.forEach((e,i)=>{
+let row=document.createElement('div');row.className='entry';
+let t=document.createElement('p');t.textContent=e.stamp+' '+e.name+' '+(e.all?'終日':e.start+(e.end?'〜'+e.end:''));row.append(t);
+let a=document.createElement('button');a.textContent='編集';a.onclick=()=>openEditor(i);
+let b=document.createElement('button');b.textContent='削除';b.onclick=()=>{if(confirm('削除しますか？')){list.splice(i,1);persist();render()}};
+row.append(a,b);entries.append(row)
+})
+}
+function move(v){let a=new Date(y,m+v,1);y=a.getFullYear();m=a.getMonth();d=1;editor.hidden=true;render()}
+function today(){now=new Date();y=now.getFullYear();m=now.getMonth();d=now.getDate();editor.hidden=true;render()}
+function showStamps(){
+$('stamps').replaceChildren();
+stamps.forEach(([s,n])=>{
+let b=document.createElement('button');b.textContent=s+' '+n;b.className=s===stamp?'active':'';
+b.onclick=()=>{stamp=s;$('name').value=n;showStamps()};$('stamps').append(b)
+})
+}
+function openEditor(i=-1){
+editing=i;let e=(data[key()]||[])[i];
+stamp=e?.stamp||'💅';
+$('name').value=e?.name||'';
+$('start').value=e?.start||'10:00';
+$('end').value=e?.end||'';
+$('all').checked=e?.all||false;
+$('color').value=e?.color||'#f7c5d9';
+editor.hidden=false;showStamps();editor.scrollIntoView({behavior:'smooth'})
+}
+function persist(){
+try{localStorage.setItem('kirameki',JSON.stringify(data))}catch(e){alert('端末に保存できませんでした')}
+}
+function save(){
+let name=$('name').value.trim(),start=$('start').value,end=$('end').value,all=$('all').checked;
+if(!name)return alert('予定名を入力してください');
+if(!all&&(!start||(end&&end<start)))return alert('時間を確認してください');
+let e={name,stamp,start,end,all,color:$('color').value};
+data[key()]??=[];
+if(editing<0)data[key()].push(e);else data[key()][editing]=e;
+persist();editor.hidden=true;render()
+}
+render();
+</script>
+</body>
+</html>
