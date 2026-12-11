@@ -196,5 +196,49 @@ async function loadWeather(){
 loadWeather();
 setInterval(loadWeather,3600000);
 </script>
+
+<script>
+const luckyTable={
+'2026-12':[[1,2,15,16,27,28],[16],[6,18,30],[9],[21]],
+'2027-01':[[9,12,21,24],[],[11,23],[2,14,26],[]],
+'2027-02':[[2,8,15,20,27],[28],[4,16,28],[7],[19]],
+'2027-03':[[4,7,12,19,24,31],[],[12,24],[3,15,27],[]],
+'2027-04':[[6,15,18,27,30],[29],[5,17,29],[8],[20]],
+'2027-05':[[12,13,24,25],[15],[11,23],[2,14,26],[]],
+'2027-06':[[5,7,8,19,20],[],[4,16,28],[7],[19]],
+'2027-07':[[1,2,14,17,26,29],[14],[10,22],[1,13,25],[]],
+'2027-08':[[7,8,13,20,25],[],[3,15,27],[6,30],[18]],
+'2027-09':[[1,6,9,14,21,26],[26],[8,20],[11,23],[]],
+'2027-10':[[3,9,18,21,30],[],[2,14,26],[5,29],[17]],
+'2027-11':[[2,14,15,26,27],[],[7,19],[10,22],[]],
+'2027-12':[[10,11,22,23],[11],[1,13,25],[4,28],[16]]
+};
+const luckyNames=['🌾一粒万倍日','👑天赦日','🐯寅の日','🐍巳の日','💰己巳の日'];
+function luckyDays(n){
+ const a=luckyTable[y+'-'+pad(m+1)];
+ return a?luckyNames.filter((v,i)=>a[i].includes(n)):[];
+}
+function showLuckyDays(){
+ document.querySelectorAll('.day').forEach(el=>{
+ el.querySelectorAll('.lucky').forEach(a=>a.remove());
+ const n=Number(el.querySelector('b')?.textContent);
+ if(!n)return;
+ luckyDays(n).forEach(name=>{
+ const a=document.createElement('div');
+ a.className='lucky';
+ a.textContent=name;
+ a.style.cssText='font-size:9px;color:#b52d75;background:#ffe0ef;border-radius:4px;padding:2px;margin-top:2px;overflow-wrap:anywhere;font-weight:bold';
+ el.append(a);
+ });
+ });
+ $('fortune').textContent='六曜：'+rokuyo(d)+'　'+luckyDays(d).join('　');
+}
+const luckyRender=render;
+render=function(){
+ luckyRender();
+ showLuckyDays();
+};
+render();
+</script>
 </body>
 </html>
