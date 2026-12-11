@@ -274,5 +274,62 @@ fetch('https://holidays-jp.github.io/api/v1/date.json')
  showHolidays();
 })
 .catch(()=>console.log('祝日取得失敗'));
-</script></body>
+</script><<script>
+const extraStamps=[
+['🦷','歯医者'],
+['👁️','まつパ'],
+['🧴','エステ'],
+['💊','薬'],
+['🌸','婦人科'],
+['🩺','皮膚科'],
+['✈️','旅行'],
+['☕','カフェ'],
+['🏦','貯金'],
+['📈','投資'],
+['🚘','車点検'],
+['❤️','デート'],
+['🍻','飲み会'],
+['📦','宅配'],
+['🎁','記念日'],
+['🏠','在宅'],
+['🌙','休日']
+];
+stamps.push(...extraStamps);
+
+let customStamps=[];
+try{
+ customStamps=JSON.parse(
+ localStorage.getItem('kiramekiStamps')||'[]');
+}catch(e){}
+stamps.push(...customStamps);
+
+const oldShowStamps=showStamps;
+showStamps=function(){
+ oldShowStamps();
+ const btn=document.createElement('button');
+ btn.textContent='＋スタンプ追加';
+ btn.style.cssText='grid-column:1/-1;background:#fff0f6;border:1px dashed #d782a7';
+ btn.onclick=()=>{
+ const emoji=prompt('好きな絵文字を入力','🦷');
+ if(!emoji?.trim())return;
+ const name=prompt('スタンプの名前を入力');
+ if(!name?.trim())return;
+ const item=[emoji.trim(),name.trim()];
+ customStamps.push(item);
+ try{
+ localStorage.setItem('kiramekiStamps',
+ JSON.stringify(customStamps));
+ }catch(e){
+ customStamps.pop();
+ alert('保存できませんでした');
+ return;
+ }
+ stamps.push(item);
+ stamp=item[0];
+ $('name').value=item[1];
+ showStamps();
+ };
+ $('stamps').append(btn);
+};
+</script>/body>
 </html>
