@@ -497,4 +497,32 @@ showStamps=function(){
  document.body.append(overlay);
  };
 };</script></body>
+<script>
+(async function(){
+ const p=document.createElement('div');
+ p.className='panel';
+ p.innerHTML='<b>🔮 今日のてんびん座 ♎</b><p id="libraRank">占い取得中…</p><small>出典：<a href="https://zodiactimeline.com">Zodiac Timeline</a></small>';
+document.body.append(p);
+ const out=document.getElementById('libraRank');
+ try{
+ const r=await fetch('https://zodiactimeline.com/feed.xml');
+ if(!r.ok)throw Error();
+ const xml=new DOMParser().parseFromString(await r.text(),'text/xml');
+ const n=new Date();
+ const date=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate());
+ const items=Array.from(xml.getElementsByTagName('item')).map(e=>({
+ sign:e.getElementsByTagName('zt:sign')[0]?.textContent,
+ date:e.getElementsByTagName('zt:date')[0]?.textContent,
+ score:Number(e.getElementsByTagName('zt:score')[0]?.textContent)
+ })).filter(e=>e.date===date&&Number.isFinite(e.score));
+ const me=items.find(e=>e.sign==='libra');
+ if(!me||items.length!==12)throw Error();
+ const rank=1+items.filter(e=>e.score>me.score).length;
+ const stars=Math.max(0,Math.min(5,Math.round(me.score/2)));
+ out.innerHTML='<strong style="font-size:24px">👑 第'+rank+'位／12星座</strong><br><br>総合運 <span style="color:#d6a03b;font-size:20px">'+ '★'.repeat(stars)+'☆'.repeat(5-stars)+'</span><br><small>'+date+'</small>';
+ }catch(e){
+ out.textContent='占いを取得できませんでした';
+ }
+})();
+</script>
 </html>
