@@ -141,6 +141,18 @@ data[key()]??=[];
 if(editing<0)data[key()].push(e);else data[key()][editing]=e;
 persist();editor.hidden=true;render()
 }
+const timeOrderRender=render;
+render=function(){
+ Object.values(data).forEach(list=>{
+  if(Array.isArray(list)){
+   list.sort((a,b)=>
+    Number(!!b.all)-Number(!!a.all)||
+    (a.start||'').localeCompare(b.start||'')
+   );
+  }
+ });
+ timeOrderRender();
+};
 render();
 </script>
 
