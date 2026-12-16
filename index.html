@@ -497,48 +497,50 @@ showStamps=function(){
  document.body.append(overlay);
  };
 };</script></body>
+<script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
 <script>
-(async function(){
- const p=document.createElement('div');
- p.className='panel';
- p.innerHTML='<b>🔮 今日のてんびん座 ♎</b><p id="libraRank">占い取得中…</p><small>出典：<a href="https://zodiactimeline.com">Zodiac Timeline</a> ／ <a href="https://sigastra.com/ja">Sigastra</a>（代替配信）</small>';
-document.body.append(p);
- const out=document.getElementById('libraRank');
- try{
- let r;
- for(let attempt=0;attempt<3;attempt++){
- try{r=await fetch('https://zodiactimeline.com/feed.xml',{cache:'no-store'});if(r.ok)break;}catch(e){}
- if(attempt<2)await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)));
+(function(){
+ const p=document.createElement('div');p.className='panel';
+ p.innerHTML='<b id="libraTitle">🔮 きらめきオリジナル占い ♎</b><div id="libraRank"></div>';
+ document.body.append(p);
+ const out=$('libraRank');
+ const planets=[['太陽','Sun',1,[1,0.5,1,0.5]],['月','Moon',2,[1,1,0.7,0.5]],['水星','Mercury',1,[0.7,0.5,1,0.7]],['金星','Venus',1,[0.8,1.5,0.5,1]],['火星','Mars',1,[0.7,0.5,1,0.5]],['木星','Jupiter',1,[1,0.7,0.8,1.2]],['土星','Saturn',1,[0.8,0.5,1,0.8]]];
+ const aspects=[[0,8,0,'合'],[60,6,10,'セクスタイル'],[90,8,-10,'スクエア'],[120,8,15,'トライン'],[180,8,-12,'オポジション']];
+ const cache=new Map();
+ function calculate(date){
+ if(cache.has(date))return cache.get(date);
+ const t=new Date(date+'T12:00:00+09:00');
+ const positions=planets.map(([name,body,w,weights])=>[name,body,w,weights,body==='Sun'?Astronomy.SunPosition(t).elon:body==='Moon'?Astronomy.EclipticGeoMoon(t).lon:Astronomy.Ecliptic(Astronomy.GeoVector(body,t,true)).elon]);
+ const scores=Array.from({length:12},(_,i)=>{
+ const totals=[50,50,50,50], reasons=[];
+ for(const [name,body,w,weights,lon] of positions){
+ const angle=Math.abs(((lon-(i*30+15)+540)%360)-180);
+ for(const [target,orb,base,label] of aspects){
+ const delta=Math.abs(angle-target);if(delta>=orb)continue;
+ const b=target===0?({Sun:8,Moon:6,Mercury:6,Venus:12,Mars:-6,Jupiter:15,Saturn:-10}[body]):base;
+ const v=b*w*(1-delta/orb);
+ weights.forEach((weight,j)=>totals[j]+=v*weight);
+ reasons.push({name,label,target,angle,v});
  }
- if(!r)throw Error();
- if(!r.ok)throw Error();
- const xml=new DOMParser().parseFromString(await r.text(),'text/xml');
- const n=new Date();
- const date=n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate());
- const items=Array.from(xml.getElementsByTagName('item')).map(e=>({
- sign:e.getElementsByTagName('zt:sign')[0]?.textContent,
- date:e.getElementsByTagName('zt:date')[0]?.textContent,
- score:Number(e.getElementsByTagName('zt:score')[0]?.textContent)
- })).filter(e=>e.date===date&&Number.isFinite(e.score));
- const me=items.find(e=>e.sign==='libra');
- if(!me||items.length!==12)throw Error();
- const rank=1+items.filter(e=>e.score>me.score).length;
- const stars=Math.max(0,Math.min(5,Math.round(me.score/2)));
- out.innerHTML='<strong style="font-size:24px">👑 第'+rank+'位／12星座</strong><br><br>総合運 <span style="color:#d6a03b;font-size:20px">'+ '★'.repeat(stars)+'☆'.repeat(5-stars)+'</span><br><small>'+date+'</small>';
- }catch(e){
- try{
- const response=await fetch('https://sigastra.com/api/v1/daily?lang=ja&sign=libra',{cache:'no-store',referrerPolicy:'origin'});
- if(!response.ok)throw Error();
- const payload=await response.json();
- const item=payload.items?.[0];
- if(typeof item?.text!=='string'||!item.text.trim())throw Error();
- out.textContent=item.text;
- return;
- }catch(fallbackError){}
- out.textContent='占いを取得できませんでした。';
- const retry=document.createElement('button');retry.textContent='再取得';retry.onclick=()=>location.reload();out.append(document.createElement('br'),retry);
- const link=document.createElement('a');link.href='https://zodiactimeline.com';link.target='_blank';link.rel='noopener noreferrer';link.textContent='配信元で確認';out.append(document.createElement('br'),link);
  }
+ return {i,totals,reasons:reasons.sort((a,b)=>Math.abs(b.v)-Math.abs(a.v))};
+ });
+ cache.set(date,scores);return scores;
+ }
+ function show(){
+ const date=key();
+ $('libraTitle').textContent='🔮 '+(m+1)+'月'+d+'日 てんびん座 ♎';
+ try{
+ if(!window.Astronomy)throw Error('engine');
+ const scores=calculate(date),me=scores[6],rank=1+scores.filter(x=>x.totals[0]>me.totals[0]+1e-8).length;
+ const stars=n=>Math.max(1,Math.min(5,Math.round(3+(n-50)/15)));
+ const advice={太陽:['自分らしさを活かして行動してみて。','無理に頑張らず、自分のペースを大切に。'],月:['心地よい時間や人との交流を楽しんで。','気持ちが揺れる時は、ゆっくり休んで。'],水星:['会話や学びにチャンスがありそう。','連絡や書類は丁寧に確認して。'],金星:['好きなものや人との時間を楽しんで。','人間関係や買い物は焦らずに。'],火星:['やりたいことに一歩踏み出して。','急がず、落ち着いて行動して。'],木星:['新しい可能性に目を向けて。','期待を膨らませすぎず堅実に。'],土星:['地道な努力を大切に。','予定に余裕を持って過ごして。']};
+ const colors={太陽:'ゴールド',月:'パールホワイト',水星:'イエロー',金星:'ローズピンク',火星:'レッド',木星:'パープル',土星:'ネイビー'};
+ const top=me.reasons[0];
+ out.innerHTML='<p><strong style="font-size:24px;color:#a65b80">👑 第'+rank+'位／12星座</strong></p>'+['総合運','恋愛運','仕事運','金運'].map((label,i)=>'<div>'+label+' <span style="color:#d6a03b;font-size:20px">'+ '★'.repeat(stars(me.totals[i]))+'☆'.repeat(5-stars(me.totals[i]))+'</span></div>').join('')+'<p>💌 '+(top?advice[top.name][top.v>0?0:1]:'穏やかに、自分のペースを大切に。')+'</p><p>🎀 ラッキーカラー：'+(top?colors[top.name]:'ベージュ')+'</p><details><summary>🌙 占いの根拠</summary><p>'+ (me.reasons.map(r=>r.name+'：'+r.label+'（実角 '+r.angle.toFixed(1)+'°、基本寄与 '+(r.v>=0?'+':'')+r.v.toFixed(1)+'点）').join('<br>')||'主要アスペクトなし')+'</p><small>日本時間正午・星座中心度数との角度。月は2倍。独自配点・同点同順位。色は惑星の象徴による提案。</small></details><small>きらめきオリジナル占い ／ Astronomy Engine（MIT）</small>';
+ }catch(e){out.textContent='天体計算を読み込めませんでした。';const b=document.createElement('button');b.textContent='再読み込み';b.onclick=()=>location.reload();out.append(b);}
+ }
+ const previous=render;render=function(){previous();show();};show();
 })();
 </script>
 </html><style>
