@@ -496,7 +496,7 @@ showStamps=function(){
  p.innerHTML='<b id="libraTitle">🔮 きらめきオリジナル占い ♎</b><div id="libraRank"></div>';
  document.body.append(p);
  const out=$('libraRank');
- const planets=[['太陽','Sun',1,[1,0.5,1,0.5]],['月','Moon',2,[1,1,0.7,0.5]],['水星','Mercury',1,[0.7,0.5,1,0.7]],['金星','Venus',1,[0.8,1.5,0.5,1]],['火星','Mars',1,[0.7,0.5,1,0.5]],['木星','Jupiter',1,[1,0.7,0.8,1.2]],['土星','Saturn',1,[0.8,0.5,1,0.8]]];
+ const planets=[['太陽','Sun',1,[1,0.5,1,0.5]],['月','Moon',3,[1,1,0.7,0.5]],['水星','Mercury',1,[0.7,0.5,1,0.7]],['金星','Venus',1,[0.8,1.5,0.5,1]],['火星','Mars',1,[0.7,0.5,1,0.5]],['木星','Jupiter',0.5,[1,0.7,0.8,1.2]],['土星','Saturn',0.5,[0.8,0.5,1,0.8]]];
  const aspects=[[0,8,0,'合'],[60,6,10,'セクスタイル'],[90,8,-10,'スクエア'],[120,8,15,'トライン'],[180,8,-12,'オポジション']];
  const cache=new Map();
  function calculate(date){
@@ -529,7 +529,7 @@ showStamps=function(){
  const advice={太陽:['自分らしさを活かして行動してみて。','無理に頑張らず、自分のペースを大切に。'],月:['心地よい時間や人との交流を楽しんで。','気持ちが揺れる時は、ゆっくり休んで。'],水星:['会話や学びにチャンスがありそう。','連絡や書類は丁寧に確認して。'],金星:['好きなものや人との時間を楽しんで。','人間関係や買い物は焦らずに。'],火星:['やりたいことに一歩踏み出して。','急がず、落ち着いて行動して。'],木星:['新しい可能性に目を向けて。','期待を膨らませすぎず堅実に。'],土星:['地道な努力を大切に。','予定に余裕を持って過ごして。']};
  const colors={太陽:'ゴールド',月:'パールホワイト',水星:'イエロー',金星:'ローズピンク',火星:'レッド',木星:'パープル',土星:'ネイビー'};
  const top=me.reasons[0];
- out.innerHTML='<p><strong style="font-size:24px;color:#a65b80">👑 第'+rank+'位／12星座</strong></p>'+['総合運','恋愛運','仕事運','金運'].map((label,i)=>'<div>'+label+' <span style="color:#d6a03b;font-size:20px">'+ '★'.repeat(stars(me.totals[i]))+'☆'.repeat(5-stars(me.totals[i]))+'</span></div>').join('')+'<p>💌 '+(top?advice[top.name][top.v>0?0:1]:'穏やかに、自分のペースを大切に。')+'</p><p>🎀 ラッキーカラー：'+(top?colors[top.name]:'ベージュ')+'</p><details><summary>🌙 占いの根拠</summary><p>'+ (me.reasons.map(r=>r.name+'：'+r.label+'（実角 '+r.angle.toFixed(1)+'°、基本寄与 '+(r.v>=0?'+':'')+r.v.toFixed(1)+'点）').join('<br>')||'主要アスペクトなし')+'</p><small>日本時間正午・星座中心度数との角度。月は2倍。独自配点・同点同順位。色は惑星の象徴による提案。</small></details><small>きらめきオリジナル占い ／ Astronomy Engine（MIT）</small>';
+ out.innerHTML='<p><strong style="font-size:24px;color:#a65b80">👑 第'+rank+'位／12星座</strong></p>'+['総合運','恋愛運','仕事運','金運'].map((label,i)=>'<div>'+label+' <span style="color:#d6a03b;font-size:20px">'+ '★'.repeat(stars(me.totals[i]))+'☆'.repeat(5-stars(me.totals[i]))+'</span></div>').join('')+'<p>💌 '+(top?advice[top.name][top.v>0?0:1]:'穏やかに、自分のペースを大切に。')+'</p><p>🎀 ラッキーカラー：'+(top?colors[top.name]:'ベージュ')+'</p><details><summary>🌙 占いの根拠</summary><p>'+ (me.reasons.map(r=>r.name+'：'+r.label+'（実角 '+r.angle.toFixed(1)+'°、基本寄与 '+(r.v>=0?'+':'')+r.v.toFixed(1)+'点）').join('<br>')||'主要アスペクトなし')+'</p><small>日本時間正午・星座中心度数との角度。月は3倍、木星・土星は0.5倍。独自配点・同点同順位。色は惑星の象徴による提案。</small></details><small>きらめきオリジナル占い ／ Astronomy Engine（MIT）</small>';
  }catch(e){out.textContent='天体計算を読み込めませんでした。';const b=document.createElement('button');b.textContent='再読み込み';b.onclick=()=>location.reload();out.append(b);}
  }
  const previous=render;render=function(){previous();show();};show();
